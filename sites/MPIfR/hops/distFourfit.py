@@ -264,7 +264,7 @@ class JobDispatch:
 				job = jobs[jobnr]
 				host = idlehosts.pop(0)
 
-				ssh = ["/usr/bin/ssh", "-t", host]
+				ssh = ["/usr/bin/ssh", "-n", host]
 				cdwork = ["cd", cwd]
 				fourfit = [self._fourfit] + self._fourfitopts + ['-c', self._controlfile, '-b', job.baseline + self._freqgrouparg, job.scan]
 
@@ -282,16 +282,14 @@ class JobDispatch:
 
 			# Look for any completed jobs to remove
 			completed = {}
-			for pid in processes.keys():
-				rc = processes[pid]['process'].poll()
-				if rc is not None:
-					(s,rc) = processes[pid]['process'].communicate()
+			for pid, entry in processes.items():
+				if entry['process'].poll() is not None:
+					# (s,rc) = processes[pid]['process'].communicate()
+					entry['process'].wait()
 					self._cleanTerm()
 					ncompleted += 1
-					print ('Finished %s, %d remain' % (processes[pid]['job'].description, len(jobs) - ncompleted), flush=True)
+					print ('Finished %s, %d remain' % (entry['job'].description, len(jobs) - ncompleted), flush=True)
 					completed[pid] = pid
-				else:
-					processes[pid]['process'].communicate(input=b'\n')
 
 			# Insert hosts of completed jobs back into the idle hosts pool
 			for pid in completed.keys():
@@ -310,7 +308,7 @@ class JobDispatch:
 		if dryrun:
 			p = subprocess.Popen(["/usr/bin/hostname"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, shell=False)
 		else:
-			p = subprocess.Popen(job.shellcommand, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, shell=False)
+			p = subprocess.Popen(job.shellcommand, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, shell=False)
 		job.pid = p.pid
 		self._cleanTerm()
 		return p
