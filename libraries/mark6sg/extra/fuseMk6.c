@@ -54,11 +54,11 @@ static gid_t m_gid = 1000;
 static uid_t m_uid = 1000;
 
 // Directory entries
-static char**       m_scannamelist;
-static struct stat* m_scanstatlist;
-static int          m_nscans;
-static m6sg_slistmeta_t* m_json_scanlist;
-static const char*  m_root;
+static char**       m_scannamelist = NULL;
+static struct stat* m_scanstatlist = NULL;
+static int          m_nscans = 0;
+static m6sg_slistmeta_t* m_json_scanlist = NULL;
+static const char*  m_root = "";
 
 static pthread_mutex_t dirlock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -315,6 +315,10 @@ void fusem6_make_scanlist(void)
 	m_nscans = mark6_sg_list_all_scans(&m_scannamelist);
 
 	/* Prepare entries to be shown in the FUSE root directory */
+	if (m_scanstatlist != NULL)
+	{
+		free(m_scanstatlist);
+	}
 	m_scanstatlist = malloc(m_nscans*sizeof(struct stat));
 	memset(m_scanstatlist, 0, m_nscans*sizeof(struct stat));
 	for (i=0; i<m_nscans; i++)
