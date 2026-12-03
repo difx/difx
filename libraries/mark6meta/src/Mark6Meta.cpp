@@ -72,6 +72,14 @@ void Mark6Meta::setEMSN(string eMSN) {
     eMSN_m = eMSN;
 }
 
+/**
+  Sets the eMSN meta data field
+  @param[in] vsn the 8 character module vsn
+  @param[in] capacity the module capacity in MB
+  @param[in] datarate the maxium datarate of the module
+  @param[in] numDisks the number of disks installed in the module
+
+  */
 void Mark6Meta::setEMSN(std::string vsn, unsigned int capacity, unsigned int datarate, unsigned int numDisks)
 {
     std::stringstream ss;
