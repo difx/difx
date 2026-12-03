@@ -180,3 +180,27 @@ void Mark6Meta::parse(string rootPath)
 
         
 }
+/**
+  Overloaded << operator
+  */
+std::ostream& operator << ( std::ostream& outs, const Mark6Meta & d )
+{
+	/* std::string eMSN_m;
+	     std::vector<std::string> group_m;
+	         std::map<int,std::string> serials_m;
+		 */
+
+	map<int, string>::iterator it;
+	map<int, string> serials = d.serials_m;
+        string content = "meta eMSN: " + d.eMSN_m + \
+                          " group: " ;
+	for (int i = 0; i < d.group_m.size(); i++) {
+		content += d.group_m[i] + ",";
+	}
+	content += " serials: ";
+	for (it = serials.begin(); it != serials.end(); it++) {
+		content += it->second + ",";
+	}
+
+        return outs << content;
+}

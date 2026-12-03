@@ -48,6 +48,7 @@ public:
     void reset();
     const std::map<int, std::string> &getSerials();
     std::vector<std::string> getGroup() const;
+    friend std::ostream& operator << ( std::ostream& outs, const Mark6Meta & d);
   
 private:
     std::string eMSN_m;
