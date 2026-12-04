@@ -170,6 +170,12 @@ int main(int argc, char **argv)
 	}
 	G = openMark6GathererFromTemplate(fileset);
 
+	if(!G)
+	{
+		fprintf(stderr, "Error: no file(s) found for %s\n", fileset);
+		exit(EXIT_FAILURE);
+	}
+
 	if(verbose > 0)
 	{
 		fprintf(stderr, "Gathered file size %Ld\n", (long long int)(getMark6GathererFileSize(G)));
