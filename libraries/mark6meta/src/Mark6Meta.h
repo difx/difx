@@ -46,7 +46,7 @@ public:
     void setSerials( std::map<int, std::string > serials);
     void parse(std::string);
     void reset();
-    const std::map<int, std::string> &getSerials();
+    const std::map<int, std::string> &getSerials() const;
     std::vector<std::string> getGroup() const;
     friend std::ostream& operator << ( std::ostream& outs, const Mark6Meta & d);
   

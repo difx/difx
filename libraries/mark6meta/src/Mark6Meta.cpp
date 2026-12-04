@@ -51,7 +51,7 @@ void Mark6Meta::reset()
  * the correct physical disk position use Mark6DiskDevice::getPosition().
  * @returns the map holding the disk serial numbers.
  */
-const map<int, std::string> &Mark6Meta::getSerials() {
+const map<int, std::string> &Mark6Meta::getSerials() const {
     const map<int, string > &ptr = serials_m;
     return ptr;
 }
@@ -64,11 +64,11 @@ void Mark6Meta::setSerials( map<int, string > serials) {
     serials_m = serials;
 }
 
-string Mark6Meta::getEMSN() const {
+std::string Mark6Meta::getEMSN() const {
     return eMSN_m;
 }
 
-void Mark6Meta::setEMSN(string eMSN) {
+void Mark6Meta::setEMSN(std::string eMSN) {
     eMSN_m = eMSN;
 }
 
@@ -125,6 +125,7 @@ void Mark6Meta::parse(string rootPath)
     infile >> eMSN_m;
     infile.close();
 
+
     // parse disk serials
     path = rootPath + "/disk_sn";
     if (stat( path.c_str(), &info ) != 0 )
@@ -177,9 +178,8 @@ void Mark6Meta::parse(string rootPath)
             throw Mark6InvalidMetadata (message.str());
         }
     }
-
-        
 }
+
 /**
   Overloaded << operator
   */
