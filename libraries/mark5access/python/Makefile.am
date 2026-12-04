@@ -1,3 +1,7 @@
+
+
+.NOTPARALLEL:
+
 EXTRA_DIST = \
 	AUTHORS  COMPILING  LICENSE.txt  README  TODO \
 	setup.py \
