@@ -8,6 +8,7 @@
 * Change IPP allocation routines to those that take long int sizes
   - No checks anymore for exceeding 2 GB uint32 limit in datastream allocation
 * Remove support for VLBA data without modulation (never used), KVN5B (never completed), and K5 (never completed)
+* Remove mpifxcorr `--vgoscomplex` for generic complex data imag sign flip, superseded by v2d vgosComplexFlip=true for 1/2/4-bit complex VDIF
 
 Version 2.9
 ~~~~~~~~~~~
