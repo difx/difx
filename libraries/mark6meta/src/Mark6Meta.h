@@ -49,6 +49,7 @@ public:
     const std::map<int, std::string> &getSerials() const;
     std::vector<std::string> getGroup() const;
     friend std::ostream& operator << ( std::ostream& outs, const Mark6Meta & d);
+    friend bool operator == ( const Mark6Meta &first, const Mark6Meta &second);
   
 private:
     std::string eMSN_m;

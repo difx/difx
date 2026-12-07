@@ -204,3 +204,7 @@ std::ostream& operator << ( std::ostream& outs, const Mark6Meta & d )
 
         return outs << content;
 }
+
+bool operator == ( const Mark6Meta& l, const Mark6Meta& r) {
+	  return std::tie(l.eMSN_m, l.group_m, l.serials_m) == std::tie(r.eMSN_m, r.group_m, r.serials_m);
+}
