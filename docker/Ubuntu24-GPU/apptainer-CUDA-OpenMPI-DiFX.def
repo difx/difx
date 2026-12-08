@@ -25,10 +25,10 @@ From: nvidia/cuda:{{ cuda_version }}-devel-ubuntu24.04
     apt-get install -y \
         make libtirpc-dev systemd-dev git libx11-dev gcc pkg-config libudev-dev \
         bison flex expat libexpat1 libexpat1-dev libtool wget autoconf-archive gsl-bin libgsl-dev libfftw3-bin libfftw3-dev python3
-    mkdir -p /tmp/build
-    cd /tmp/build
 
     # UCX with CUDA support
+    mkdir -p /tmp/build
+    cd /tmp/build
     export MAKEFLAGS=-j
     wget https://github.com/openucx/ucx/releases/download/v{{ ucx_version }}/ucx-{{ ucx_version }}.tar.gz
     tar xzf ucx-{{ ucx_version }}.tar.gz
@@ -37,9 +37,9 @@ From: nvidia/cuda:{{ cuda_version }}-devel-ubuntu24.04
         --with-cuda=/usr/local/cuda --with-verbs --with-rdmacm --enable-mt
     make -j"$(nproc)"
     make install
-    cd ..
 
     # Open MPI with CUDA support
+    cd /tmp/build
     wget https://download.open-mpi.org/release/open-mpi/v5.0/openmpi-{{ ompi_version }}.tar.bz2
     tar xjf openmpi-{{ ompi_version }}.tar.bz2
     cd openmpi-{{ ompi_version }}
@@ -60,13 +60,13 @@ From: nvidia/cuda:{{ cuda_version }}-devel-ubuntu24.04
     export PATH=/opt/ompi/bin:/opt/ucx/bin:/usr/local/cuda/bin:/opt/difx/bin:$PATH
     export LD_LIBRARY_PATH=/opt/ompi/lib:/opt/ucx/lib:/opt/difx/lib:/usr/local/cuda/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
     export PKG_CONFIG_PATH=/opt/difx/lib/pkgconfig
+    cd /tmp/build
     git clone https://github.com/difx/difx.git
     cd difx
     git checkout gpudifx
     mkdir -p $DIFXROOT
     python3 ./install-difx --reconf --withcuda --noipp --withpython
 
-    cd /
     rm -rf /tmp/build /var/lib/apt/lists/*
 
 
