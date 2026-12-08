@@ -1,10 +1,10 @@
 #!/usr/bin/python3
 '''
 Usage: distFourfit.py [-c <controlfile>] [-F <frequency group] [-n <max nr of nodes>]
-                      [-m <difx_machines>] [-f <fourfit wrapper script>]
+                      [-p <proc per node>] [-m <difx_machines>] [-f <fourfit wrapper script>]
                       <expt_root>
 
-Runs fourfit on all baselines of the scans located under ./<expt_root>/. 
+Runs fourfit on all baselines of the scans located under ./<expt_root>/.
 Fourfit is executed in parallel, one instance fitting one baseline of one scan.
 The fourfit instances are distributed over the cluster nodes.
 
@@ -14,6 +14,7 @@ Options:
    -c <controlfile>      HOPS fourfit control file to use for fringe fitting
    -F <frequency group>  Frequeny group to process, e.g., S
    -n <max nr of nodes>  Integer number, how many nodes to use at most
+   -p <proc per node>    Integer number, how many processes (cores) to start per node
    -m <difx_machines>    DiFX machines file to use. NB: DiFX format, not MPI machinesfile.
                          The default is $DIFX_MACHINES when available.
    -f <wrapper>          Wrapper script that sets up HOPS environment and calls fourfit
@@ -47,7 +48,7 @@ DEFAULT_FOURFIT_OPTS = ['-m0', '-u']
 DEFAULT_CF = 'cf_1234'
 DEFAULT_FREQ_GROUP = ''
 DEFAULT_MAX_HOSTS = 80
-CPU_PER_NODE = 4
+DEFAULT_PROC_PER_NODE = 4
 
 parser = argparse.ArgumentParser(add_help=False, description='Runs fourfit on all baselines of the scans located under ./<expt_root>/')
 parser.add_argument('-h', '--help',        help='Help', action='store_true')
@@ -57,7 +58,8 @@ parser.add_argument('-A', '--auto',        dest='doauto', help='Fit also autocor
 parser.add_argument('-F', '--fgroup',      dest='freqgroup', help='Frequeny group to process, e.g., S', default=DEFAULT_FREQ_GROUP)
 parser.add_argument('-f', '--fourfit',     dest='fourfitwrapper', help='Fourfit setup and invocation script to use (default: %(default)s)', default=DEFAULT_FOURFIT)
 parser.add_argument('-c', '--controlfile', dest='controlfile', help='Fourfit control file to use for fringe fitting (default: %(default)s)', default=DEFAULT_CF)
-parser.add_argument('-n', '--maxnodes',    dest='maxnodes', help='Run at most n nodes (default: %(default)d)', default=DEFAULT_MAX_HOSTS)
+parser.add_argument('-n', '--maxnodes',    dest='maxnodes', help='Run on at most n nodes (default: %(default)d)', default=DEFAULT_MAX_HOSTS)
+parser.add_argument('-p', '--procpernode', dest='procpernode', help='Start p processes per node (default: %(default)d)', default=DEFAULT_PROC_PER_NODE)
 parser.add_argument('-m', '--difxmachines',dest='difxmachinesfile', help='Get machines from a DiFX machines file', default='')
 parser.add_argument('expt_root', nargs='*')
 
@@ -67,7 +69,7 @@ class MachineList:
 	'''
 	Class for keeping a list of hostnames on which fourfit is permitted to be run.
 	Hostnames are collected either from: (a) internal default list, (b) $DIFX_MACHINES env var
-    difx machines file, (c) user-specified DiFX machines file
+	difx machines file, (c) user-specified DiFX machines file
 	'''
 
 	def __init__(self, machinesfile=None):
@@ -84,10 +86,8 @@ class MachineList:
 		return self.setDefaultMachines()
 
 	def setDefaultMachines(self) -> List[str]:
-		nCores = 4
 		self._machines = ['fxmanager']
 		self._machines += ['node%02d' % (n) for n in range(2,32)]
-		self._machines = self._machines * 4
 		return True
 
 	def parseMachinesFile(self, machinesfile) -> List[str]:
@@ -180,6 +180,7 @@ class JobDispatch:
 		self._freqgrouparg = ''
 		self._machines = []
 		self._maxnodes = 1
+		self._processespernode = DEFAULT_PROC_PER_NODE
 
 	def setFourfitWrapper(self, wrapperpath: str):
 		self._fourfit = wrapperpath
@@ -200,8 +201,13 @@ class JobDispatch:
 			else:
 				self._freqgrouparg = ":" + self._freqgroupname
 
-	def setMaxNodes(self, N=20):
-		self._maxnodes = N
+	def setMaxNodes(self, N=1):
+		if N > 0:
+			self._maxnodes = N
+
+	def setProcessesPerNode(self, N=DEFAULT_PROC_PER_NODE):
+		if N > 0:
+			self._processespernode = N
 
 	def setMachines(self, machines=[]):
 		self._machines = machines
@@ -246,10 +252,10 @@ class JobDispatch:
 		'''
 
 		cwd = os.getcwd()
-		idlehosts = self._machines * CPU_PER_NODE  # todo: some better approach to this!
+		idlehosts = self._machines * self._processespernode # todo: some better approach to this?
 
 		processes = {}	# <PID>:<job> dictionary of running processes
-		jobnr = 0		# tail end of Jobs queue 
+		jobnr = 0		# tail end of Jobs queue
 		ncompleted = 0
 
 		while ncompleted < len(jobs):
@@ -264,7 +270,7 @@ class JobDispatch:
 				job = jobs[jobnr]
 				host = idlehosts.pop(0)
 
-				ssh = ["/usr/bin/ssh", "-t", host]
+				ssh = ["/usr/bin/ssh", "-n", host]
 				cdwork = ["cd", cwd]
 				fourfit = [self._fourfit] + self._fourfitopts + ['-c', self._controlfile, '-b', job.baseline + self._freqgrouparg, job.scan]
 
@@ -282,16 +288,13 @@ class JobDispatch:
 
 			# Look for any completed jobs to remove
 			completed = {}
-			for pid in processes.keys():
-				rc = processes[pid]['process'].poll()
-				if rc is not None:
-					(s,rc) = processes[pid]['process'].communicate()
+			for pid, entry in processes.items():
+				if entry['process'].poll() is not None:
+					entry['process'].wait()
 					self._cleanTerm()
 					ncompleted += 1
-					print ('Finished %s, %d remain' % (processes[pid]['job'].description, len(jobs) - ncompleted), flush=True)
+					print ('Finished %s, %d remain' % (entry['job'].description, len(jobs) - ncompleted), flush=True)
 					completed[pid] = pid
-				else:
-					processes[pid]['process'].communicate(input=b'\n')
 
 			# Insert hosts of completed jobs back into the idle hosts pool
 			for pid in completed.keys():
@@ -310,7 +313,7 @@ class JobDispatch:
 		if dryrun:
 			p = subprocess.Popen(["/usr/bin/hostname"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, shell=False)
 		else:
-			p = subprocess.Popen(job.shellcommand, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, shell=False)
+			p = subprocess.Popen(job.shellcommand, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, shell=False)
 		job.pid = p.pid
 		self._cleanTerm()
 		return p
@@ -343,6 +346,7 @@ if __name__ == "__main__":
 	handler.setFourfitControlFile(args.controlfile)
 	handler.setFreqGroup(args.freqgroup)
 	handler.setMaxNodes(int(args.maxnodes))
+	handler.setProcessesPerNode(int(args.procpernode))
 	handler.setMachines(nodepool.machines())
 
 	jobs = handler.generateJobs(expt_path, antennaSubset, args.refringe, args.doauto)

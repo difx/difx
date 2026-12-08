@@ -2706,9 +2706,6 @@ setup. See the OpenMPI documentation for more details.
       writing a new set of files into the visibility directory
       (``.difx/``)
 
-   -  ``–vgoscomplex`` : flips sideband of all Complex VDIF stations by
-      complex conjugating the unpacked Complex VDIF data
-
 Within the DiFX framework, the user should never have to directly start
 ``mpifxcorr`` as this is done more simply with ``startdifx`` or via the
 DiFX Operator Interface in conjunction with ``mk5daemon``.

@@ -87,13 +87,13 @@ def m5spec(fn, fmt, fout, T_int_ms, nfft, offset, sameScale=True):
 
 	# Open file
 	try:
-		m5file = m5lib.new_mark5_stream_file(fn, ctypes.c_longlong(offset))
-		m5fmt  = m5lib.new_mark5_format_generic_from_string(fmt)
-		ms     = m5lib.new_mark5_stream_absorb(m5file, m5fmt)
+		m5file = m5lib.mark5access.new_mark5_stream_file(bytes(fn, 'utf-8'), ctypes.c_longlong(offset))
+		m5fmt  = m5lib.mark5access.new_mark5_format_generic_from_string(bytes(fmt, 'utf-8'))
+		ms     = m5lib.mark5access.new_mark5_stream_absorb(m5file, m5fmt)
 		dms    = ms.contents
 		isCplx = (dms.iscomplex > 0)
-	except:
-		print ('Error: problem opening or decoding %s\n' % (fn))
+	except Exception as e:
+		print ('Error: problem opening or decoding %s. Error: %s\n' % (fn,str(e)))
 		return 1
 
 	# Settings
@@ -125,9 +125,9 @@ def m5spec(fn, fmt, fout, T_int_ms, nfft, offset, sameScale=True):
 
 		# Read data
 		if isCplx:
-			rc = m5lib.mark5_stream_decode_complex(ms, nfft, pdata)
+			rc = m5lib.mark5access.mark5_stream_decode_complex(ms, nfft, pdata)
 		else:
-			rc = m5lib.mark5_stream_decode(ms, nfft, pdata)
+			rc = m5lib.mark5access.mark5_stream_decode(ms, nfft, pdata)
 		if (rc < 0):
 			print ('\n<EOF> status=%d' % (rc))
 			return 0

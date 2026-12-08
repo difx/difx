@@ -461,7 +461,7 @@ int spec(const char *filename, const char *formatname, int nchan, double nintval
 	  if (skyFreq>0) {
 	    WRITEDOUBLE(skyFreq*1e6);    // Sky frequency of middle of band
 	  } else { 
-	    WRITEDOUBLE(bandwidth/2);    // Sky frequency of middle of band
+	    WRITEDOUBLE(bandwidth*1e6/2);    // Baseband frequency of middle of band (Hz); bandwidth is in MHz
 	  }
 	}
 	
