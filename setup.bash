@@ -79,10 +79,11 @@ unset _difxlocal
 ####### No User configurable values below here
 
 ####### Operating System, use $OSTYPE
-if [ ${OSTYPE:0:6} = "darwin" ]
+OSLOWER=${OSTYPE,,}
+if [ ${OSLOWER:0:6} = "darwin" ]
 then
  OS=darwin
-elif [ "${OSTYPE:0:5}" = "linux" ] 
+elif [ "${OSLOWER:0:5}" = "linux" ] 
 then
   OS=linux
 else
