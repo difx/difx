@@ -11,6 +11,7 @@
 #include <semaphore.h> 
 #include <fcntl.h>  
 #include "../config.h"
+#include "Logger.h"
 
 #include <sys/file.h>
 
@@ -26,6 +27,8 @@ string userID = "difx";
 string messageGroup = "224.2.2.1";
 unsigned int messagePort = 50200;
 
+Logger *logger = NULL;
+string logfile = "";
 
 //--------
 std::streambuf* backup;
@@ -45,12 +48,17 @@ struct {
 void cleanExit (int exitCode)
 {
     
-    cout << " Exiting" << endl;
+    if (exitCode > 0) {
+	    cerr << "Aborting" << endl;
+	    if (logger != NULL)
+		logger->log(ERROR, "Aborting. Check log file: " + logfile);
+    }
+    else
+	    cout << "Exiting" << endl;
+
+
     // remove named semaphore
     sem_unlink ("/mk6daemon");
-
-    // revert clog redirection
-    clog.rdbuf(backup);
 
     exit(exitCode);
 }
@@ -59,13 +67,13 @@ void printUsage()
 {
     std::cout <<
             "--log/-l <path>:     Specify the path under which the logfile will be created.\n"
-            "--console/-c:        Print log output also to sonsole.\n"
+            "--console/-c:        Print log output also to console.\n"
             "--num <n>:           Set number of program\n"
             "--beep:              Beep the user\n"
             "--sigma <val>:       Set sigma of program\n"
             "--writeFile <fname>: File to write to\n"
             "--help:              Show help\n";
-    cleanExit(1);
+    cleanExit(0);
 }
 
 /**
@@ -156,10 +164,24 @@ void initFromEnv()
         strValue << e;
         strValue >> messagePort;
     }
-
     e = getenv("DIFX_MESSAGE_GROUP");
     if (e)
         messageGroup = e;
+
+    // In case a dedicated multicast group is defined for Mark6
+    // message then override messageGroup and messagePort
+    e = getenv("MARK6_MESSAGE_PORT");
+    if (e) {
+	stringstream strValue;
+	strValue << e;
+	strValue >> messagePort;
+					    }
+    e = getenv("MARK6_MESSAGE_GROUP");
+    if (e)
+	messageGroup = e;
+
+    cout << messageGroup << " " << messagePort << endl;
+
 }
 
 
@@ -172,10 +194,31 @@ void intHandler (int s){
 }
 
 
+string makeLogfileName(string logPath)
+{
+
+    char hostName[32];
+    char filename[256];
+    time_t t =  time(0);
+    float mjd = 40587.0 + t/86400.0;
+    gethostname(hostName, 32);
+    string host = (string)hostName;
+
+    snprintf(filename, 256, "%s/%s.%5.0f.mylog", logPath.c_str(), hostName, mjd);
+
+    return ((string)filename);
+}
+
+void handle_mark6meta_log(mark6meta::LogLevel level, std::string_view msg) 
+{
+	logger->log((LogLevel) level, (string) msg);
+}
+
+
 int main(int argc, char **argv)
 {
     std:: ostringstream mk6out;
-    time_t t, lastTime;
+    time_t now, lastTime, lastLoadCheck, lastVSNCheck;
     double mjd;
     Mk6Daemon *mk6d;
     sem_t *sem; 
@@ -188,6 +231,7 @@ int main(int argc, char **argv)
     // install signal handlers for user/software termination
     signal (SIGINT, intHandler);
     signal (SIGTERM, intHandler);
+
 
     try {
         // create named semaphore 
@@ -207,68 +251,55 @@ int main(int argc, char **argv)
         // parse command line arguments
         parseArgs(argc, argv);
 
-        mk6d = new Mk6Daemon(options.logPath, options.console);
+    	//construct logger
+	logfile = makeLogfileName(options.logPath);
+    	logger = new Logger(logfile, true);
 
+	// register mark6meta callback function for getting mark6meta library logging info
+	mark6meta::Logger::set_callback(handle_mark6meta_log, mark6meta::LogLevel::Verbose);
 
-        //TODO send start message 
-
+        mk6d = new Mk6Daemon(messageGroup, messagePort, logger, options.console);
 
         cout << "Using log path: " << mk6d->logPath() << endl;
-
         
         // mark6meta library writes messages to clog
         // redirect clog to be able to write the messages to the mk6daemon log
-        backup = clog.rdbuf();
-        clog.rdbuf(mk6out.rdbuf());
+        //backup = clog.rdbuf();
+        //clog.rdbuf(mk6out.rdbuf());
         //Logger_logData(mk6daemon.log, mk6out.str().c_str());
-        mk6out.str("");
+        //mk6out.str("");
 
         //attach Mark6
-        mk6d->mark6 = new Mark6();
+        //mk6d->mark6 = new Mark6();
 
 
-        lastTime = time(0);
+        lastTime = lastLoadCheck = lastVSNCheck = time(0);
 
         // main loop
         while(!mk6d->dieNow)
         {
-            t = time(0);
+            now = time(0);
 
             // continue until next 1 second boundary
-            if(t == lastTime) 
+            if(now == lastTime) 
                 continue;
-            lastTime = t;
-
-            cout << "tick" << endl;
+            lastTime = now;
 
             // monitors system/memory/network load
-            if( (t % Mk6Daemon::LOAD_MON_INTERVAL) == 0) {
+            //if( (t % Mk6Daemon::LOAD_MON_INTERVAL) == 0) {
+            if( difftime(now, lastLoadCheck) >= Mk6Daemon::LOAD_MON_INTERVAL) {
                     mk6d->checkLoad();
+		    lastLoadCheck = now;
             }
 
             // check every 5 seconds
-            if( (t % Mk6Daemon::MK6_MON_INTERVAL) == 0)
-            {
+	    //cout << now << " " << Mk6Daemon::MK6_MON_INTERVAL << " " << now % Mk6Daemon::MK6_MON_INTERVAL << endl;
+            if( difftime(now, lastVSNCheck) >= Mk6Daemon::MK6_MON_INTERVAL) {
                 mk6d->checkMk6Status();
-                // check for new modules on a mark6
-                /*
-                try
-                {
-                    mk6d->mark6->pollDevices();
-                    mk6d->mark6->sendStatusMessage();
-                    mk6d->mark6->sendSlotStatusMessage();
-
-                    //Logger_logData(D->log, mk6out.str().c_str());
-                    //mk6out.str("");
-                }
-                catch(Mark6InvalidMetadata& ex)
-
-                {
-                    cerr << "No valid Mark6 metadata found, retrying again later. The error was: " << ex.what() << endl;
-                }
-                */
+		lastVSNCheck = now;
             }
 
+	    // checking for commands on sockets
             highSock = 0;
             FD_ZERO(&socks);
             if(mk6d->mcSock())
@@ -281,21 +312,18 @@ int main(int argc, char **argv)
                 }
 
             readSocks = select(highSock+1, &socks, 0, 0, &timeout);
-        
-            cout << "readsocks: " << readSocks << endl;
-
             if(mk6d->mcSock() && FD_ISSET(mk6d->mcSock(), &socks))
             {
                   cout << "reading" << endl;
                   mk6d->receiveDifxMessage();
             }
-
         }
-
     }
     catch (const std::exception& e) {
-        cerr << e.what() << endl;
-	cout << "error: " << e.what() << endl;
+        cerr << "Error: " << e.what() << endl;
+	if (logger != NULL)
+		logger->log(ERROR, (string) e.what());
+	cleanExit(1);
     }
 
     cleanExit(0); 

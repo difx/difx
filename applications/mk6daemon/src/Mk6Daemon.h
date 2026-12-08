@@ -18,6 +18,7 @@
 #ifndef __MK6DAEMON_H__
 #define __MK6DAEMON_H__
 
+#include "hostinfo.h"
 #include <mark6meta/Mark6.h>
 #include <Logger.h>
 
@@ -33,16 +34,14 @@ public:
         //int noSu;
         //char *providedHostname;
         std::string userID;
-        Mark6 *mark6;
 //        std::string logPath;
-        int  messagePort;
-        std::string messageGroup;
         bool dieNow;
 
         Mk6Daemon(Logger *logger, bool logToConsole);
+        Mk6Daemon(std::string messageGroup, int messagePort, Logger *logger, bool logToConsole);
         ~Mk6Daemon();
 
-        void initFromEnv();
+        //void initFromEnv();
         void checkLoad();
         void checkMk6Status();
         void startMCListen();
@@ -53,11 +52,20 @@ public:
         int mcSock() { return mcSock_m; }
 
 private:
+        Mark6 *mark6_m;
+	int messageForMe(const DifxMessageGeneric *G);
+	void handleCommand(std::string command);
+	void cmdModinit(std::string command);
+
         unsigned int maxUserIdLength_m;
         int mcSock_m;
+        int  messagePort_m;
+	HostInfo hostinfo_m;
+        std::string messageGroup_m;
         std::string logPath_m;
         std::string logFile_m;
         std::string hostname_m;
+	std::string hostnameFQDN_m;
         Logger *logger_m;
         void validate();
         std::string makeLogfileName();
