@@ -4,14 +4,21 @@ From: nvidia/cuda:{{ cuda_version }}-devel-ubuntu24.04
 # CUDA toolkit (nvcc, cuFFT) + CUDA-aware Open MPI over UCX
 #
 # Build:  apptainer build cuda-ompi.sif CUDA-OpenMPI.def
-# Other CUDA version:
-#         apptainer build --build-arg cuda_version=12.9.1 cuda-ompi.sif CUDA-OpenMPI.def
+#
+# The hosts must have an Nvidia driver installation.
+# The container itself needs a CUDA version that support the host driver version.
+# As the host shares the driver with the container, host/container are not allowed
+# to be too far apart in libc version (https://apptainer.org/docs/user/latest/gpu.html)
+#
 
 %arguments
-    cuda_version=13.3.1
     ucx_version=1.23.0
     ompi_version=5.0.11
-    nvutils_version=nvidia-utils-620-server
+    # cuda_version=13.3.1
+    # nvdriver_version=620
+    # Bonn EDGAR cluster with outdated host-side nvidia drivers:
+    cuda_version=12.6.3
+    nvdriver_version=560
 
 %post
     set -eux
@@ -21,7 +28,7 @@ From: nvidia/cuda:{{ cuda_version }}-devel-ubuntu24.04
         build-essential gfortran wget ca-certificates bzip2 file perl flex pkg-config \
         libnuma-dev libibverbs-dev librdmacm-dev ibverbs-providers \
         libhwloc-dev libevent-dev zlib1g-dev
-    apt-get install -y --no-install-recommends {{ nvutils_version }}
+    apt-get install -y nvidia-headless-{{ nvdriver_version }} nvidia-utils-{{ nvdriver_version }}
     apt-get install -y \
         make libtirpc-dev systemd-dev git libx11-dev gcc pkg-config libudev-dev \
         bison flex expat libexpat1 libexpat1-dev libtool wget autoconf-archive gsl-bin libgsl-dev libfftw3-bin libfftw3-dev python3
@@ -68,7 +75,8 @@ From: nvidia/cuda:{{ cuda_version }}-devel-ubuntu24.04
     mkdir -p $DIFXROOT
     python3 ./install-difx --reconf --withcuda --noipp --withpython
 
-    rm -rf /tmp/build /var/lib/apt/lists/*
+    rm -rf /tmp/build
+    # /var/lib/apt/lists/*
 
 
 %environment
