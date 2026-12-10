@@ -23,12 +23,15 @@ From: nvidia/cuda:{{ cuda_version }}-devel-ubuntu24.04
 %post
     set -eux
     export DEBIAN_FRONTEND=noninteractive
+    # Install packages needed for UCX and OpenMPI builds
     apt-get update
     apt-get install -y --no-install-recommends \
         build-essential gfortran wget ca-certificates bzip2 file perl flex pkg-config \
-        libnuma-dev libibverbs-dev librdmacm-dev ibverbs-providers \
+        libnuma-dev rdma-core libibverbs-dev librdmacm-dev ibverbs-providers \
         libhwloc-dev libevent-dev zlib1g-dev
-    apt-get install -y nvidia-headless-{{ nvdriver_version }} nvidia-utils-{{ nvdriver_version }}
+    # Install nvidia-smi provided by the package nvidia-utils-xxx of the Ubuntu repo (and oddly not by identically-named package of Nvidia repo):
+    apt-get install -y -t noble-updates --no-install-recommends nvidia-utils-{{ nvdriver_version }} linux-tools-nvidia
+    # Install additional packages needed for a DiFX build
     apt-get install -y \
         make libtirpc-dev systemd-dev git libx11-dev gcc pkg-config libudev-dev \
         bison flex expat libexpat1 libexpat1-dev libtool wget autoconf-archive gsl-bin libgsl-dev libfftw3-bin libfftw3-dev python3
@@ -98,6 +101,7 @@ From: nvidia/cuda:{{ cuda_version }}-devel-ubuntu24.04
     set -e
     nvcc --version
     mpirun --version
+    nvidia-smi || true
     test -f /usr/local/cuda/include/cufft.h
     ls /usr/local/cuda/lib64/libcufft.so
     ompi_info --parsable --all | grep mpi_built_with_cuda_support:value:true
