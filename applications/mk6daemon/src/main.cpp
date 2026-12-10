@@ -40,6 +40,7 @@ std::string write_file = "default_file.txt";
 struct {
     string  logPath ="/tmp";
     bool  console = false;
+    LogLevel logLevel = INFO;
 } options;
 
 /**
@@ -66,12 +67,9 @@ void cleanExit (int exitCode)
 void printUsage()
 {
     std::cout <<
-            "--log/-l <path>:     Specify the path under which the logfile will be created.\n"
-            "--console/-c:        Print log output also to console.\n"
-            "--num <n>:           Set number of program\n"
-            "--beep:              Beep the user\n"
-            "--sigma <val>:       Set sigma of program\n"
-            "--writeFile <fname>: File to write to\n"
+            "--logpath/-p <path>:     Specify the path under which the logfile will be created [default: /tmp].\n"
+            "--console/-c:        Print log output also to console.[default: false|\n"
+            "--level/-l:        Log level; one of: 0=None,1=Error,2=Warning,3=Info,4=verbose. [default: 3].\n"
             "--help:              Show help\n";
     cleanExit(0);
 }
@@ -81,15 +79,15 @@ void printUsage()
  **/
 void parseArgs(int argc, char** argv)
 {
-    const char* const short_opts = "l:cn:bs:w:h";
+    const char* const short_opts = "p:cl:h";
     const option long_opts[] = {
-            {"log", required_argument, nullptr, 'l'},
+            {"logpath", required_argument, nullptr, 'p'},
             {"console", no_argument, nullptr, 'c'},
-            {"num", required_argument, nullptr, 'n'},
-            {"beep", no_argument, nullptr, 'b'},
-            {"sigma", required_argument, nullptr, 's'},
-            {"writeFile", required_argument, nullptr, 'w'},
-            {"help", no_argument, nullptr, 'h'},
+            {"level", required_argument, nullptr, 'l'},
+     //       {"beep", no_argument, nullptr, 'b'},
+    //        {"sigma", required_argument, nullptr, 's'},
+     //       {"writeFile", required_argument, nullptr, 'w'},
+      ////      {"help", no_argument, nullptr, 'h'},
             {nullptr, no_argument, nullptr, 0}
     };
 
@@ -102,7 +100,7 @@ void parseArgs(int argc, char** argv)
 
         switch (opt)
         {
-        case 'l':
+        case 'p':
             options.logPath = (string) optarg;
             break;
 
@@ -110,11 +108,28 @@ void parseArgs(int argc, char** argv)
             options.console = true;
             break;
 
-        case 'n':
-            num = std::stoi(optarg);
-            std::cout << "Num set to: " << num << std::endl;
+        case 'l':
+		switch (atoi(optarg)) {
+			case 0:
+				options.logLevel = LogLevel::NONE;
+				break;
+			case 1:
+				options.logLevel = LogLevel::ERROR;
+				break;
+			case 2:
+				options.logLevel = LogLevel::WARNING;
+				break;
+			case 3:
+                                options.logLevel = LogLevel::INFO;
+                                break;
+			case 4:
+                                options.logLevel = LogLevel::VERBOSE;
+                                break;
+		}
+
             break;
 
+	    /*
         case 'b':
             is_beep = true;
             std::cout << "Beep is set to true\n";
@@ -129,6 +144,7 @@ void parseArgs(int argc, char** argv)
             write_file = std::string(optarg);
             std::cout << "Write file set to: " << write_file << std::endl;
             break;
+	    */
 
         case 'h': // -h or --help
         case '?': // Unrecognized option
@@ -211,7 +227,23 @@ string makeLogfileName(string logPath)
 
 void handle_mark6meta_log(mark6meta::LogLevel level, std::string_view msg) 
 {
-	logger->log((LogLevel) level, (string) msg);
+	LogLevel logLevel;
+
+	switch (level) {
+		case mark6meta::LogLevel::Verbose:
+			logLevel = LogLevel::VERBOSE;
+			break;
+		case mark6meta::LogLevel::Info:
+			logLevel = LogLevel::INFO;
+			break;
+		case mark6meta::LogLevel::Warning:
+			logLevel = LogLevel::WARNING;
+			break;
+		case mark6meta::LogLevel::Error:
+			logLevel = LogLevel::ERROR;
+			break;
+	}
+	logger->log(logLevel, (string) msg);
 }
 
 
@@ -253,7 +285,7 @@ int main(int argc, char **argv)
 
     	//construct logger
 	logfile = makeLogfileName(options.logPath);
-    	logger = new Logger(logfile, true);
+    	logger = new Logger(logfile, options.logLevel, options.console);
 
 	// register mark6meta callback function for getting mark6meta library logging info
 	mark6meta::Logger::set_callback(handle_mark6meta_log, mark6meta::LogLevel::Verbose);
