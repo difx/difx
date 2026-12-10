@@ -18,7 +18,7 @@ From: nvidia/cuda:{{ cuda_version }}-devel-ubuntu24.04
     # nvdriver_version=620
     # Bonn EDGAR cluster with outdated host-side nvidia drivers:
     cuda_version=12.6.3
-    nvdriver_version=560
+    nvdriver_version=580
 
 %post
     set -eux
