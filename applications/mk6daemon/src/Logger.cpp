@@ -9,32 +9,37 @@ using namespace std;
 
 
 /**
-// Constructor: Opens the log file in append mode 
-**/
-Logger::Logger(const string& filename, bool toConsole = false)
+Constructor: Opens the log file in append mode 
+*/
+Logger::Logger(const string& filename, LogLevel logLevel, bool toConsole = false)
 { 
     
-    m_logFile.open(filename, ios::app); 
-    if (!m_logFile.is_open()) { 
+    logFile_m.open(filename, ios::app); 
+    if (!logFile_m.is_open()) { 
         cerr << "Error opening log file: " << filename << endl; 
     } 
 
-    m_toConsole = toConsole;
+    toConsole_m = toConsole;
+    logLevel_m = logLevel;
 } 
 
 /**
-// Destructor: Closes the log file 
-**/
+Destructor: Closes the log file 
+*/
 Logger::~Logger()
 { 
-    m_logFile.close(); 
+    logFile_m.close(); 
 } 
 
-  /**
-  // Logs a message with a given log level 
-  **/ 
+/**
+Logs a message with a given log level 
+*/ 
 void Logger::log(LogLevel level, const string message) 
 { 
+
+    if (level > logLevel_m)
+	    return;
+
     // Get current timestamp 
     time_t now = time(0); 
     tm* timeinfo = localtime(&now); 
@@ -49,17 +54,19 @@ void Logger::log(LogLevel level, const string message)
         << endl; 
 
     // Output to console 
-    if (m_toConsole)
+    if (toConsole_m)
         cout << logEntry.str(); 
 
     // Output to log file 
-    if (m_logFile.is_open()) { 
-      m_logFile << logEntry.str(); 
-      m_logFile.flush(); // Ensure immediate write to file 
+    if (logFile_m.is_open()) { 
+      logFile_m << logEntry.str(); 
+      logFile_m.flush(); // Ensure immediate write to file 
     } 
 } 
 
-  // Converts log level to a string for output 
+/**
+  Converts log level to a string
+  */
 string Logger::levelToString(LogLevel level) 
 { 
     switch (level) { 

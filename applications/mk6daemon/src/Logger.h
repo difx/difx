@@ -31,14 +31,17 @@ enum LogLevel { NONE, ERROR, INFO, WARNING, VERBOSE };
 class Logger
 {
 public:
-    Logger(const std::string& logfile, bool toConsole);
+    Logger(const std::string& logfile, LogLevel logLevel, bool toConsole);
     ~Logger();
     void log(LogLevel level, const std::string message);
+    const LogLevel& getLogLevel() const { return logLevel_m; }
+    void setLogLevel(const LogLevel& logLevel) { logLevel_m = logLevel; }
 
 private:
-    std::ofstream m_logFile; 
+    std::ofstream logFile_m; 
+    bool toConsole_m;
+    LogLevel logLevel_m;
     std::string levelToString(LogLevel level);
-    bool m_toConsole;
 };
 
 #endif
