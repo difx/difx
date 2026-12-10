@@ -3,7 +3,7 @@ From: nvidia/cuda:{{ cuda_version }}-devel-ubuntu24.04
 
 # CUDA toolkit (nvcc, cuFFT) + CUDA-aware Open MPI over UCX
 #
-# Build:  apptainer build cuda-ompi.sif CUDA-OpenMPI.def
+# Build:  apptainer build difx-gpu-devel.sif apptainer-CUDA-OpenMPI-DiFX.def
 #
 # The hosts must have an Nvidia driver installation.
 # The container itself needs a CUDA version that support the host driver version.
