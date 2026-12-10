@@ -1,4 +1,4 @@
-AC_INIT([difxcalc], [11.1.0], [David Gordon at NASA Goddard])
+AC_INIT([difxcalc], [11.1.1], [David Gordon at NASA Goddard])
 
 AM_INIT_AUTOMAKE([foreign])
 
@@ -13,6 +13,7 @@ AC_PROG_F77
 AC_LANG(Fortran)
 AC_PROG_FC
 AC_FC_FREEFORM
+AC_FC_LINE_LENGTH([unlimited])
 
 AC_PROG_CC
 
@@ -21,6 +22,7 @@ PKG_CHECK_MODULES(GSL, [gsl])
 
 LIBS="${LIBS} ${GSL_LIBS}"
 CFLAGS="${CFLAGS} ${GSL_CFLAGS}"
+FFLAGS=${FCFLAGS}
 
 AC_SUBST(de421_file)
 

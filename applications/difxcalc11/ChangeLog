@@ -1,3 +1,9 @@
+11.1.1
+------
+* Post DiFX-2.9.1
+* configure.ac updated to tell fortran to allow long source code lines
+  - needed when the install path is long
+
 11.1.0
 ------
 * Post DiFX-2.8
