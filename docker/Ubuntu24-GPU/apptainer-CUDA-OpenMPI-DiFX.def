@@ -15,10 +15,10 @@ From: nvidia/cuda:{{ cuda_version }}-devel-ubuntu24.04
     ucx_version=1.23.0
     ompi_version=5.0.11
     # cuda_version=13.3.1
-    # nvdriver_version=620
+    # nvutils_version=620
     # In case of the Bonn EDGAR cluster:
     cuda_version=12.6.3
-    nvdriver_version=580
+    nvutils_version=580
 
 %post
     set -eux
@@ -30,7 +30,7 @@ From: nvidia/cuda:{{ cuda_version }}-devel-ubuntu24.04
         libnuma-dev rdma-core libibverbs-dev librdmacm-dev ibverbs-providers \
         libhwloc-dev libevent-dev zlib1g-dev
     # Install nvidia-smi provided by the package nvidia-utils-xxx of the Ubuntu repo (and oddly not by identically-named package of Nvidia repo):
-    apt-get install -y -t noble-updates --no-install-recommends nvidia-utils-{{ nvdriver_version }} linux-tools-nvidia
+    apt-get install -y -t noble-updates --no-install-recommends nvidia-utils-{{ nvutils_version }} linux-tools-nvidia
     # Install additional packages needed for a DiFX build
     apt-get install -y \
         make libtirpc-dev systemd-dev git libx11-dev gcc pkg-config libudev-dev \
