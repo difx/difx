@@ -29,7 +29,7 @@ From: nvidia/cuda:{{ cuda_version }}-devel-ubuntu24.04
         build-essential gfortran wget ca-certificates bzip2 file perl flex pkg-config \
         libnuma-dev rdma-core libibverbs-dev librdmacm-dev ibverbs-providers \
         libhwloc-dev libevent-dev zlib1g-dev
-    # Install nvidia-smi provided by the package nvidia-utils-xxx of the Ubuntu repo (and oddly not by identically-named package of Nvidia repo):
+    # Install nvidia-smi provided by Ubuntu repo package nvidia-utils-xxx (avoid identically-named package from Nvidia repo, a binary'less stub):
     apt-get install -y -t noble-updates --no-install-recommends nvidia-utils-{{ nvutils_version }} linux-tools-nvidia
     # Install additional packages needed for a DiFX build
     apt-get install -y \
