@@ -7,6 +7,10 @@ INSTALL
 
 .*.swp
 
+bin
+include
+share
+
 # /applications/difx2fits
 /applications/difx2fits/config.h
 /applications/difx2fits/src/difx2fits
@@ -68,6 +72,7 @@ INSTALL
 /libraries/codifio/utils/codif_dsb2ssb
 /libraries/codifio/utils/codif_dumpheaders
 /libraries/codifio/utils/fixcodif
+libraries/codifio/utils/codif_merge
 
 # /libraries/difxio
 /libraries/difxio/config.h
@@ -156,6 +161,7 @@ INSTALL
 # /libraries/mark6meta
 /libraries/mark6meta/config.h
 /libraries/mark6meta/libtool
+libraries/mark6meta/mark6meta.pc
 
 # /libraries/vdifio
 /libraries/vdifio/config.h
