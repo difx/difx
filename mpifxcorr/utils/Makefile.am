@@ -4,6 +4,8 @@ AM_CPPFLAGS = \
 
 bin_PROGRAMS = checkmpifxcorr dedisperse_difx mpispeed mpiinittest
 
+EXTRA_DIST = install-launcher.py
+
 dist_bin_SCRIPTS = \
 	genmachines.py \
 	jobdisks.py \
@@ -37,4 +39,7 @@ install-exec-hook:
 	mv $(DESTDIR)$(bindir)/jobstatus.py $(DESTDIR)$(bindir)/jobstatus
 	mv $(DESTDIR)$(bindir)/startdifx.py $(DESTDIR)$(bindir)/startdifx
 	mv $(DESTDIR)$(bindir)/stopmpifxcorr.py $(DESTDIR)$(bindir)/stopmpifxcorr
+	if test "$(DIFX_INSTALL_DEFAULT_LAUNCHER)" = yes; then \
+		python3 "$(srcdir)/install-launcher.py" "$(DESTDIR)$(bindir)" "$(bindir)" "$(libdir)"; \
+	fi
 

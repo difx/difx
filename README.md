@@ -80,6 +80,12 @@ $ cd /some/directory/in/which/to/build
 $ /path/to/difx/repo/install-difx
 ```
 
+When installing `mpifxcorr`, `install-difx` also creates
+`$DIFXROOT/bin/runmpifxcorr.<label>` for `startdifx`. The launcher name uses
+`DIFX_LABEL`, or `DIFX_VERSION` if `DIFX_LABEL` is empty. An existing file at
+that path is kept. Source your DiFX environment before calling `startdifx`
+so the launcher is on `PATH` and the job inherits your site settings.
+
 
 
 The troubleshooting area is on https://github.com/difx/difx/wiki/Documentation
