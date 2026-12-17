@@ -927,7 +927,7 @@ if components["mpifxcorr"]:
 
     run(MAKEcommand + target)
     if not noinstall:
-        run(MAKEcommand + "install")
+        run(MAKEcommand + "install DIFX_INSTALL_DEFAULT_LAUNCHER=yes")
     os_chdir(topdir)
 
 ##### Make standard (autotool'd) applications ############
