@@ -10721,8 +10721,8 @@ static int mark5_format_vdif_init(struct mark5_stream *ms)
 			}
 			else if(f->frameheadersize != 16)
 			{
-				fprintf(m5stderr, "VDIF Warning: Changing frameheadersize from %d to 16\n",
-					f->frameheadersize);
+				fprintf(m5stderr, "VDIF Warning: Changing frameheadersize from %d to 16 in stream '%s'\n",
+					f->frameheadersize, ms->streamname);
 				f->frameheadersize = 16;
 			}
 		}
@@ -10734,8 +10734,8 @@ static int mark5_format_vdif_init(struct mark5_stream *ms)
 			}
 			else if(f->frameheadersize != 32)
 			{
-				fprintf(m5stderr, "VDIF Warning: Changing frameheadersize from %d to 32\n",
-					f->frameheadersize);
+				fprintf(m5stderr, "VDIF Warning: Changing frameheadersize from %d to 32 in stream '%s'\n",
+					f->frameheadersize, ms->streamname);
 				f->frameheadersize = 32;
 			}
 		}
@@ -10750,14 +10750,14 @@ static int mark5_format_vdif_init(struct mark5_stream *ms)
 		{
 			if ((((char*)ms->frame) + dataframelength) <= (((char*)ms->datawindowsize) + ms->datawindowsize))
 			{
-				fprintf(m5stderr, "VDIF Warning: Changing databytesperpacket from %d to %d\n",
-					f->databytesperpacket, dataframelength - f->frameheadersize);
+				fprintf(m5stderr, "VDIF Warning: Changing databytesperpacket from %d to %d in stream '%s'\n",
+					f->databytesperpacket, dataframelength - f->frameheadersize, ms->streamname);
 				f->databytesperpacket = dataframelength - f->frameheadersize;
 			}
 			else
 			{
-				fprintf(m5stderr, "VDIF Warning: Ignoring databytesperpacket change from %d to %d as it would exceed buffer\n",
-					f->databytesperpacket, dataframelength - f->frameheadersize);
+				fprintf(m5stderr, "VDIF Warning: Ignoring databytesperpacket change from %d to %d as it would exceed buffer in stream '%s'\n",
+					f->databytesperpacket, dataframelength - f->frameheadersize, ms->streamname);
 			}
 		}
 
